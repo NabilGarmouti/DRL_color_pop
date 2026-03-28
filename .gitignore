@@ -1,0 +1,21 @@
+# Environnements virtuels (À ne jamais pousser, ça pèse des centaines de Mo !)
+.venv/
+venv/
+ENV/
+env.bak/
+env/
+
+# Fichiers de cache Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+
+# Dossiers d'expérimentation (Pèse très lourd au fil des tests)
+tensorboard_logs/
+
+# IDE et OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

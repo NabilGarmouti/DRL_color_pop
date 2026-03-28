@@ -1,0 +1,6 @@
+numpy==1.26.4
+pygame==2.5.2
+pytest==8.1.1
+gymnasium==0.29.1
+stable-baselines3[extra]==2.3.2
+tensorboard==2.17.0

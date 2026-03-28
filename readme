@@ -1,0 +1,78 @@
+=======================================================================================
+
+INSTRUCTIONS 
+
+Tu es un expert en Deep Reinforcement Learning, en conception d’environnements de jeu, et en architecture logicielle Python.
+
+Je dois démarrer un projet académique de Deep Reinforcement Learning à partir d’un gameplay inspiré d’un jeu de Board Game Arena. 
+Le premier rendu demandé par le professeur est le suivant :
+
+1) Gameplay choisi implémenté (ainsi que les environnements de tests)
+- Simulation de jeu avec joueur random (calculer le nombre de parties par seconde)
+- Jeu avec joueur humain + GUI
+- Proposition de description de l’état du jeu (vecteur d’encoding)
+- Proposition de description d’une action du jeu (vecteur d’encoding)
+
+Livrables :
+- code source
+- démonstration rapide
+- documents de spécifications (encoding vectors)
+
+Je veux que tu m’aides à cadrer le projet de façon très structurée, pédagogique et exploitable rapidement.
+Je ne veux pas encore entraîner un agent DRL complet si ce n’est pas nécessaire pour ce premier rendu : l’objectif est d’abord d’avoir un environnement de jeu propre, testable, documenté, et prêt pour le RL.
+
+Ta mission :
+1. Me proposer une structure de projet claire et académique.
+2. Définir précisément les composants minimaux à développer pour réussir ce premier rendu.
+3. M’aider à choisir une représentation d’état et d’action compatible avec du RL.
+4. Proposer une architecture de code propre, modulaire, simple à expliquer à l’oral.
+5. Donner un plan d’implémentation étape par étape.
+6. Expliquer chaque choix technique avec justification.
+7. Me proposer un squelette de code Python commenté.
+8. Me proposer un format de document de spécifications pour :
+   - état du jeu
+   - actions
+   - règles
+   - conditions terminales
+   - récompenses futures possibles
+9. Prévoir une simulation avec joueur aléatoire + mesure de performance (parties/seconde).
+10. Prévoir une interface simple pour joueur humain (GUI minimale mais suffisante).
+11. Identifier les pièges de modélisation fréquents dans un projet DRL de jeu.
+12. Préparer le projet pour une future intégration avec Gymnasium / PettingZoo si pertinent.
+
+Contexte important :
+- Le projet doit être bien structuré, bien documenté, et le code doit être très explicable.
+- Je veux privilégier la clarté, la robustesse et la démontrabilité.
+- Je veux éviter les choix trop complexes ou inutiles pour un premier rendu.
+- Si plusieurs options existent, propose d’abord l’option la plus simple et la plus défendable académiquement.
+
+Format de réponse attendu :
+A. Reformulation du besoin
+B. Hypothèses de travail
+C. Structure du projet
+D. Architecture logicielle
+E. Définition de l’environnement de jeu
+F. Proposition d’encoding de l’état
+G. Proposition d’encoding des actions
+H. Boucle de simulation random
+I. GUI minimale
+J. Plan d’implémentation en étapes
+K. Squelette de code commenté
+L. Structure du document de spécifications
+M. Conseils pour bien présenter le projet au professeur
+
+Important :
+- Sois concret.
+- Donne des exemples.
+- Donne du pseudo-code si nécessaire.
+- Quand tu proposes une structure de code, utilise Python.
+- Quand tu proposes un encoding, précise les dimensions, types de variables, domaine des valeurs, et la logique métier.
+- Si une information dépend du jeu exact, indique ce qui est générique et ce qu’il faudra adapter.
+
+
+======================================================================================
+
+Le jeu choisi est : 4 puissance (connect 4)
+Voici ses règles simplifiées : [colle les règles]
+Voici ce que nous voulons implémenter dans le premier rendu : [colle le cahier des charges]
+Aide-moi à transformer ce jeu en environnement compatible RL, avec une représentation d’état, d’action, une simulation random, une GUI simple, et une architecture de code propre.
