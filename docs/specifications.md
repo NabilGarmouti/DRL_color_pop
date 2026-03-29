@@ -1,44 +1,30 @@
-# Spécifications de l'Environnement Connect Four DRL
+# Documents de Spécifications (Vecteurs d'Encoding)
 
-## 1. Introduction
-Ce document détaille la formalisation du jeu "Puissance 4" (Connect Four) en tant qu'environnement compatible avec les méthodes de Deep Reinforcement Learning (DRL). Il répond aux critères de modélisation du Processus de Décision Markovien (MDP).
+Ce document décrit très exactement à quoi ressemble le vecteur d'input (l'État "vus" par les yeux du modèle IA) fourni au réseau de neurones, ainsi que le vecteur d'output (l'Action) généré par ce dernier, pour chaque environnement développé dans ce projet.
 
-## 2. Espace d'État (State Space)
-L'état (observation) du jeu est renvoyé sous la forme d'un tenseur de forme vectorielle.
+---
 
-*   **Format** : Tenseur 2D de forme `(6, 7)` représentant les 6 lignes et 7 colonnes.
-*   **Type de données** : `np.int8`
-*   **Encodage (État Canonique)** : L'observation retournée par une itération `step(action)` est toujours calculée *du point de vue du joueur à qui c'est le tour de jouer*.
-    *   `1` : Pions du joueur actuel.
-    *   `-1` : Pions du joueur adverse.
-    *   `0` : Cases vides.
+## 1. LineWorld (Environnement de Test 1D)
+- **Vecteur d'État (Input / Encoding State) :** La position de l'agent est encodée comme un simple scalaire entier (espace `Discrete`) indiquant son index actuel sur la ligne.
+  - *Exemple visuel : `[2]` (L'agent se trouve sur la 3ème case de la ligne).*
+- **Vecteur d'Action (Output / Encoding Action) :** Le réseau génère un vecteur d'output de taille 2 représentant deux neurones de choix discrets : la volonté de se déplacer à Gauche (`0`) ou à Droite (`1`).
 
-**Exemple d'intuition :**
-À la fin du tour du Joueur 1, le monde "s'inverse" (multiplication par -1) pour le Joueur 2. De ce fait, un réseau de neurones n'a pas besoin de savoir s'il est "Rouge" ou "Jaune" ; il cherchera toujours à aligner ses propres jetons à lui (les `1`) et bloquer l'ennemi (les `-1`).
+---
 
-## 3. Espace d'Actions (Action Space)
-L'interaction de l'agent se fait via un choix de colonne.
+## 2. GridWorld (Environnement de Test 2D)
+- **Vecteur d'État (Input / Encoding State) :** L'état est l'encodage spatial brut de la position absolue de l'agent fourni sous forme d'un tenseur 1D (espace `MultiDiscrete`) contenant deux entiers cartésiens. 
+  - *Exemple visuel : `[0, 3]` (L'agent est sur la Ligne 0, Colonne 3 de la matrice).*
+- **Vecteur d'Action (Output / Encoding Action) :** Le réseau produit un vecteur discret probabiliste de taille 4, liant chaque index à l'une des 4 directions cardinales : Haut, Bas, Gauche, Droite.
 
-*   **Format** : Espace discret à 7 dimensions (`Discrete(7)`). L'action est un entier $a \in [0, 6]$.
-*   **Action Masking (Légalité des actions)** : 
-    *   Si la dernière ligne (ligne du haut, index 0) d'une colonne est libre, l'action pour cette colonne est légale.
-    *   L'environnement fournit après chaque itération un dictionnaire `info` incluant `info['legal_actions']` ou un masque (ex : `[True, False, ...]`) pour empêcher l'agent DRL de tenter de jouer dans une colonne pleine. C'est l'un des "pièges classiques" du RL évité grâce à cette mécanique.
+---
 
-## 4. Dynamique des Règles et Conditions Terminales
-Le jeu est tour par tour, séquentiel et déterministe. Les pions subissent la gravité (ils "tombent" à la coordonnée la plus basse disponible de la colonne sélectionnée).
+## 3. Tic-Tac-Toe (Environnement de Test Multi-Agents)
+- **Vecteur d'État (Input / Encoding State) :** Le réseau reçoit une matrice 2D `3x3` signée (espace `Box[-1, 1]`), préalablement inversée dynamiquement à chaque tour de manière **canonique** (le réseau lit donc systématiquement 1 = Ses pions, 0 = Lignes vides, -1 = Pions adverses, peu importe son tour de jeu formel).
+  - *Exemple d'input au début du réseau : `[[1, -1, 0], [0, 1, 0], [-1, 0, 0]]`*
+- **Vecteur d'Action (Output / Encoding Action) :** Le réseau sort un vecteur aplati ("flatten") continu d'une dimension de taille 9. L'index choisi parmi ces 9 possibilités correspondra à un ciblage sur la grille 3x3 lue de gauche à droite, de haut en bas (index 0 pour `[0,0]` jusqu'à 8 pour `[2,2]`).
 
-*   **Condition Terminale 1 (Victoire)** : Un acteur a réussi à aligner 4 de ses pions, horizontalement, verticalement ou diagonalement.
-*   **Condition Terminale 2 (Égalité)** : Plus aucune action légale n'est possible (grille de 42 cases pleine) et aucun alignement gagnant n'est constaté.
+---
 
-## 5. Fonction de Récompense (Reward Shaping)
-Pour le cadre de notre projet de base, la fonction de récompense est éparse (sparse reward) :
-
-*   **Victoire** : Si l'action $a_t$ a mené à l'alignement de 4 jetons, la récompense perçue par l'agent est de $+1$.
-*   **Défaite** : Le jeu étant tour par tour, si l'agent gagne au $t$, cela signifie que l'agent précédent a perdu au pas $t-1$. Bien que hors du cadre initial si l'on joue contre un agent Random, en cas de jeu Auto-Play (self-play), l'adversaire recevra un log de récompense de $-1$.
-*   **Partie et Nul** : La récompense est à $0$ pendant le déroulement du jeu, et $0$ en cas de match nul (plateau de jeu rempli).
-*   *Note sur d'éventuels développements futurs* : En cas de tentative d'action illégale (sans masking), le jeu rendra instantanément une condition `done=True` et fournira une récompense fortement négative (ex: $-10$) afin d'apprendre rapidement les règles. Dans notre implémentation de base, cela lévera simplement une *Exception* en mode simulation.
-
-## 6. Architecture Technique et Compatibilité Gymnasium
-L'architecture Python respectera les codes de l'API standard *OpenAI Gymnasium / Farama*.
-*   On y retrouvera principalement `reset()` et `step()`.
-*   Le jeu retournera un tuple `(state, reward, done, info)`.
+## 4. ColorPop Solo (Le Jeu Principal)
+- **Vecteur d'État (Input / Encoding State) :** L'agent reçoit l'état organique complet du jeu sous la forme d'une énorme matrice bidimensionnelle (par exemple de dimension `10x10`), où l'état de chaque neurone d'entrée est un simple entier codant le canal numérique (0 à 5) de sa couleur, structure optimisée pour être reconnue par des filtres de modèles CNN visuels.
+- **Vecteur d'Action (Output / Encoding Action) :** L'output neuronal global englobe autant de probabilités d'actions qu'il y a de cellules dans la matrice complète de ColorPop (espace `Discrete(100)` par exemple). L'index dominant (ex: 34) décidé par le réseau sera mathématiquement re-traduit en coordonnées matricielles par notre moteur physique `(y, x)` via les quotients et restes modulo de la grille. Les outputs du bot menant à des actions brisant les règles du moteur métier provoqueront une pénalité instantanée de Reward Shaping (-10.0 Pts).

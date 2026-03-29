@@ -1,66 +1,43 @@
-# 🔴🔵 Connect Four DRL - Deep Reinforcement Learning
+# 🟦🟩 ColorPop DRL - Projet Machine Learning
 
-> Projet académique de création d'un environnement "Puissance 4" compatible OpenAI Gymnasium, et d'entraînement d'agents avec Stable-Baselines3 (PPO & DQN).
+Ce projet universitaire implémente l'environnement formel complet du jeu de réflexion solo "ColorPop" (variante algorithmique de "SameGame").
+Il a été bâti "from scratch" pour répondre strictement aux normes **Gymnasium** et pouvoir être alimenté par les grands algorithmes de Deep Reinforcement Learning (PPO, DQN, REINFORCE).
 
-## 1. ⚙️ Installation Rapide
+## 📦 Les 4 Environnements
 
-Pour tester et évaluer ce projet, clonez le dépôt et installez les dépendances dans un environnement virtuel Python.
+L'architecture contient le package minimaliste exigé par les consignes (Phase Test & Production) :
+- `core/envs/line_world.py` (Test Base 1D)
+- `core/envs/grid_world.py` (Test Grid 2D)
+- `core/envs/tic_tac_toe.py` (Test Multi-Agents Actifs)
+- **`core/envs/colorpop.py` (Le Jeu Principal Solo Principal implémentant Gravité et Translations)**
+
+## 🚀 Installation & Build
+
+Projet configuré intégralement en python natif (Numpy & Pygame).
 
 ```bash
-# 1. Créer et activer l'environnement virtuel (Windows)
+# Sous terminal Windows :
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
-
-# 2. Installer les dépendances RL (PyTorch & Stable-Baselines3)
 pip install -r requirements.txt
 ```
 
-## 2. 🎮 Démonstration (Jouer contre l'IA ou simuler)
+## 🎮 Jalon Intermédiaire (Exécuter les Démonstrations)
 
-Vous pouvez lancer la démo manuelle pour vous confronter au moteur, ou simuler la vitesse brute du jeu.
+Vous pouvez valider le respect formel des règles du moteur physique (gravité descendante parfaite, translation vers la gauche des zones vides, destructions des blobs $>2$) avec les 2 scripts fondateurs :
 
 ```bash
-# Lancer la simulation temporelle massive (Numpy brut)
-python simulate_random.py
-
-# Jouer soi-même (Rouge) contre le Bot Aléatoire (Jaune) via Pygame
+# Jouer vous même avec la souris !
+# Cliquez sur un groupe de cubes et observez l'effondrement visuel.
 python play_human.py
+
+# Benchmark Brute (CPU Bound)
+# Lance 1000 parties du jeu via un agent purement stochastique afin d'observer 
+# la vélocité matérielle (score "Parties / Seconde") et de vérifier que le reward fonctionne.
+python simulate_random.py
 ```
 
-## 3. 🧠 Reproduction des Expériences (Entraînement des Algorithmes)
+## 🧠 Suite du Projet : L'Étape d'Apprentissage (DRL)
 
-Le projet compare l'apprentissage de **PPO** (Proximal Policy Optimization) et **DQN** (Deep Q-Network). Le *Reward Shaping* éducatif a été intégré à l'environnement pour apprendre aux neurones la gravité (ne pas jouer dans les colonnes pleines, récompense massivement négative).
-
-### A. Lancer les Apprentissages
-Pour regénérer les modèles "cerveaux" (`.zip`) depuis zéro (comptez environ 1 à 2 minutes par fichier sur un GPU/CPU moderne) :
-
-```bash
-python train.py     # Entraîne le modèle PPO
-python train_dqn.py # Entraîne le modèle DQN
-```
-
-### B. Obtenir les Graphiques Académiques
-Une fois les scripts de *train* terminés, lancez le serveur analytique local pour extraire les courbes de Reward, d'entropie et de Loss (très utile pour les rapports de soutenance) :
-
-```bash
-tensorboard --logdir ./tensorboard_logs/
-# Ouvrez ensuite un navigateur et allez sur http://localhost:6006
-```
-
-## 4. ⚔️ Mode Arena : Tableau de Bord des Métriques
-
-Une fois les agents PPO et DQN entraînés, lancez le fichier `evaluate.py`. Le code se transforme en véritable Arène DRL. L'Arène oppose formellement l'Agent Random, PPO et DQN sur 1000 parties croisées pour extraire les Winrates finaux :
-
-```bash
-python evaluate.py
-```
-
-> Note sur les résultats : La variable "Erreurs" indique si le modèle a été confronté au phénomène *Out-Of-Distribution*, le poussant à tenter de jouer un coup illégal face à un chaos algorithmique adverse qu'il n'avait jamais rencontré durant son entraînement (Distribution Shift).
-
-## Architecture du Code source
-
-Le code est structuré selon les standards stricts MLOps/RL de la Separation of Concerns :
-- `core/` : Héberge l'astucieuse logique mathématique tensorielle (`game_logic.py`), le Wrapper d'Environnement Gymnasium (`environment.py`) gérant l'Inversion Canonique de Plateau, et les fondations `player.py`.
-- `ui/` : L'IHM totalement découplée des données métiers via `simple_gui.py` (Pygame).
-- `docs/` : Les spécifications théoriques de modélisation du MDP et de la reward function.
-- `tests/` : Suite complète de tests unitaires `pytest` pour certifier l'absence de régression du moteur physique.
+Dans la phase finale à venir, cette base sera branchée sur `Stable-Baselines3`.
+Les graphes de performances devront balayer des échelles de `1K, 10K, 100K et 1M` de timesteps sur plusieurs architectures pour étudier les plafonds de Verre du modèle Tabulaire VS l'Acteur-Critique Convolutif.
