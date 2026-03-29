@@ -1,4 +1,4 @@
-# 🟦🟩 ColorPop DRL - Projet Machine Learning
+# ColorPop - Projet Deep Reinforcement Learning
 
 Ce projet est une implémentation complète du jeu de réflexion "ColorPop". 
 Le moteur du jeu a été développé pour pouvoir être directement utilisé par les algorithmes d'Apprentissage (PPO, DQN, REINFORCE, etc.).
@@ -11,7 +11,7 @@ L'architecture contient le package minimaliste exigé par les consignes (Phase T
 - `core/envs/tic_tac_toe.py` (Test Multi-Agents Actifs)
 - **`core/envs/colorpop.py` (Le Jeu Principal Solo Principal implémentant Gravité et Translations)**
 
-## 🚀 Installation & Build
+##  Installation & Build
 
 Projet configuré intégralement en python natif (Numpy & Pygame).
 
@@ -22,7 +22,7 @@ python -m venv .venv
 pip install -r requirements.txt
 ```
 
-## 🎮 Jalon Intermédiaire (Exécuter les Démonstrations)
+##  Jalon Intermédiaire (Exécuter les Démonstrations)
 
 Vous pouvez valider le respect formel des règles du moteur physique (gravité descendante parfaite, translation vers la gauche des zones vides, destructions des blobs $>2$) avec les 2 scripts fondateurs :
 
@@ -37,7 +37,7 @@ python play_human.py
 python simulate_random.py
 ```
 
-## 🧠 Suite du Projet : L'Étape d'Apprentissage (DRL)
+##  Suite du Projet : L'Étape d'Apprentissage (DRL)
 
 Dans la phase finale à venir, ce moteur physique sera alimenté par les algorithmes d'Apprentissage (ex: PPO, DQN, REINFORCE).
 L'objectif sera d'extraire les métriques de performances (1K, 10K, 100K et 1M de parties) pour chaque architecture.
