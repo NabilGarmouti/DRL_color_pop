@@ -1,7 +1,7 @@
 # 🟦🟩 ColorPop DRL - Projet Machine Learning
 
-Ce projet universitaire implémente l'environnement formel complet du jeu de réflexion solo "ColorPop" (variante algorithmique de "SameGame").
-Il a été bâti "from scratch" pour répondre strictement aux normes **Gymnasium** et pouvoir être alimenté par les grands algorithmes de Deep Reinforcement Learning (PPO, DQN, REINFORCE).
+Ce projet universitaire est une implémentation complète du jeu de réflexion solitaire "ColorPop". 
+Le moteur du jeu a été spécialement développé pour pouvoir être directement utilisé par les algorithmes d'Apprentissage par Renforcement Profond étudiés en cours (PPO, DQN, REINFORCE, etc.).
 
 ## 📦 Les 4 Environnements
 
@@ -39,5 +39,5 @@ python simulate_random.py
 
 ## 🧠 Suite du Projet : L'Étape d'Apprentissage (DRL)
 
-Dans la phase finale à venir, cette base sera branchée sur `Stable-Baselines3`.
-Les graphes de performances devront balayer des échelles de `1K, 10K, 100K et 1M` de timesteps sur plusieurs architectures pour étudier les plafonds de Verre du modèle Tabulaire VS l'Acteur-Critique Convolutif.
+Dans la phase finale à venir, ce moteur physique sera alimenté par les algorithmes d'Apprentissage par Renforcement Profond exigés par le cours (ex: PPO, DQN, REINFORCE) via les librairies PyTorch / TensorFlow.
+L'objectif sera d'extraire les métriques de performances (1K, 10K, 100K et 1M de parties) pour chaque architecture, comme stipulé dans le Syllabus.
