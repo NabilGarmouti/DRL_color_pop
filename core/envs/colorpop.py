@@ -3,7 +3,7 @@ import gymnasium as gym
 
 class ColorPopEnv(gym.Env):
     """
-    Le Jeu Principal : ColorPop Solo (Type SameGame).
+    Le Jeu Principal : ColorPop Solo.
     Une grille de couleurs. Cliquer sur un bloc connecté (>=2) le détruit.
     La gravité fait tomber les cubes du haut vers le bas.
     Les colonnes vidées sont translatées vers la gauche (ou droite).
@@ -83,8 +83,9 @@ class ColorPopEnv(gym.Env):
     def step(self, action):
         legal_actions = self.get_legal_actions()
         if action not in legal_actions:
-            # Reward shaping : Punition massive pour erreur de masking
-            return self.board.copy(), -10.0, True, False, {"illegal_move": True}
+            # Reward shaping : Punition sans Forcer le Game Over pour que l'IA/Humain s'améliore
+            self.score -= 10.0
+            return self.board.copy(), -10.0, False, False, {"legal_actions": legal_actions, "illegal_move": True}
             
         r, c = divmod(action, self.width)
         group = self._find_group(r, c)

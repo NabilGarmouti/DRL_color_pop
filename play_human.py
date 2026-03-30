@@ -21,15 +21,14 @@ def main():
         action = gui.handle_events()
         
         if action is not None:
-            legal_actions = info.get("legal_actions", [])
+            # On envoie l'action au moteur, même illégale, pour déclencher la pénalité
+            obs, reward, terminated, truncated, info = env.step(action)
+            done = terminated or truncated
             
-            # Vérification via le Masque fourni par l'Environnement
-            if action in legal_actions:
-                obs, reward, terminated, truncated, info = env.step(action)
-                done = terminated or truncated
-                gui.draw_board(obs, env.score)
-            else:
-                print(">> Action invalide (clic sur case vide ou seule)")
+            if info.get("illegal_move", False):
+                print(f">> Action invalide ! Pénalité physique appliquée (-10 Pts). Score : {int(env.score)}")
+            
+            gui.draw_board(obs, env.score)
                 
     print(f"\nFIN DE PARTIE. SCORE ATTEINT : {int(env.score)}")
     

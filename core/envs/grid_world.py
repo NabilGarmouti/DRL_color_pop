@@ -24,3 +24,7 @@ class GridWorldEnv(gym.Env):
         reward = 1.0 if terminated else -0.01
         
         return self.state.copy(), reward, terminated, False, {}
+
+
+# a ne pas utiliser "gym"
+# contrat d'env
