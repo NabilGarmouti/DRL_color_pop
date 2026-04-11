@@ -1,24 +1,23 @@
 import numpy as np
-import gymnasium as gym
+from core.envs.base import Environment
 
-class TicTacToeEnv(gym.Env):
-    """Environnement de Test Multi-Agents : Morpion classique 3x3."""
+class TicTacToeEnv(Environment):
+    """Environnement de Test Multi-Agents : Morpion classique 3x3 sans Gym."""
     def __init__(self):
-        super().__init__()
-        self.action_space = gym.spaces.Discrete(9)
-        self.observation_space = gym.spaces.Box(low=-1, high=1, shape=(3, 3), dtype=np.int8)
-        
-    def reset(self, seed=None, options=None):
-        super().reset(seed=seed)
         self.board = np.zeros((3, 3), dtype=np.int8)
         self.current_player = 1
-        return self._get_obs(), {"legal_actions": self._get_legal_actions()}
+        
+    def reset(self):
+        self.board = np.zeros((3, 3), dtype=np.int8)
+        self.current_player = 1
+        return self._get_obs(), {}
         
     def _get_obs(self):
-        # Point de vue Invariant/Canonique
+        # Point de vue Invariant/Canonique (L'IA voit toujours ses pions comme 1)
         return self.board * self.current_player
         
-    def _get_legal_actions(self):
+    def get_available_actions(self):
+        if self.is_game_over(): return []
         return [i for i, v in enumerate(self.board.flatten()) if v == 0]
         
     def _check_win(self, player):
@@ -27,19 +26,32 @@ class TicTacToeEnv(gym.Env):
         if np.all(np.diag(self.board) == player) or np.all(np.diag(np.fliplr(self.board)) == player): return True
         return False
         
+    def is_game_over(self):
+        return self._check_win(1) or self._check_win(-1) or len([i for i, v in enumerate(self.board.flatten()) if v == 0]) == 0
+        
     def step(self, action):
-        legal_actions = self._get_legal_actions()
+        legal_actions = self.get_available_actions()
         if action not in legal_actions:
-            return self._get_obs(), -10.0, True, False, {"illegal_move": True}
+            # Action interdite bloquée sans punition massive arbitraire
+            return self._get_obs(), 0.0, self.is_game_over(), {"illegal": True}
             
         row, col = divmod(action, 3)
         self.board[row, col] = self.current_player
         
         if self._check_win(self.current_player):
-            return self._get_obs(), 1.0, True, False, {}
+            # Le joueur courant vient de gagner
+            return self._get_obs(), 1.0, True, {}
             
-        if len(self._get_legal_actions()) == 0:
-            return self._get_obs(), 0.0, True, False, {} # Egalité
+        if self.is_game_over(): # Egalité
+            return self._get_obs(), 0.0, True, {} 
             
         self.current_player *= -1
-        return self._get_obs(), 0.0, False, False, {"legal_actions": self._get_legal_actions()}
+        # Retourne 0.0 pour une étape normale
+        return self._get_obs(), 0.0, False, {}
+
+    def encode_state(self):
+        """Vecteur d'état pur pour les réseaux Dense (One-Hot flattening)."""
+        return self._get_obs().flatten().astype(np.float32)
+
+    def get_current_player(self):
+        return self.current_player

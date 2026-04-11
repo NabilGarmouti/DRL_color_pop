@@ -45,4 +45,4 @@ Le projet couvre actuellement au mot près le *"1er Gameplay choisi Implémenté
 
 ## 4. Prochaines Étapes (Le Jalon 2) : L'Apprentissage Profond
 
-Maintenant que l'Environnement (MDP) est certifié stable, nous attaquerons la suite : **Instancier une liste d'Agorithmes de RL standards** (Random, Tabulaire, DeepQLearning, PPO) pour leur faire jouer 1 000, 10 000, et 100 000 coups. 
+Maintenant que l'Environnement (MDP) est certifié stable, nous attaquerons la suite : **Instancier une liste d'Agorithmes de RL standards** (Random, DeepQLearning, PPO) pour leur faire jouer 1 000, 10 000, et 100 000 coups. 

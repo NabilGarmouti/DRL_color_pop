@@ -20,22 +20,35 @@ class ColorPopGUI:
         self.width = env.width * self.block_size
         self.height = env.height * self.block_size
         
-        self.margin_top = 60
+        self.margin_top = 80
         self.screen = pygame.display.set_mode((self.width, self.height + self.margin_top))
-        pygame.display.set_caption("Gymnasium - ColorPop DRL")
-        self.font = pygame.font.SysFont("Helvetica", 24, bold=True)
+        pygame.display.set_caption("ColorPop DRL (Tour par Tour)")
+        self.font = pygame.font.SysFont("Helvetica", 20, bold=True)
         
-    def draw_board(self, observation, score):
+    def draw_board(self, observation, scores, current_player):
         self.screen.fill((50, 50, 50))
         
-        score_text = self.font.render(f"SCORE : {int(score)}", True, (255, 255, 255))
-        self.screen.blit(score_text, (15, 15))
+        # Affichage du statut Multi-Joueurs
+        score_p1 = self.font.render(f"P1 (Vous): {int(scores[1])}", True, (100, 255, 100) if current_player == 1 else (200, 200, 200))
+        score_p2 = self.font.render(f"P2 (IA): {int(scores[-1])}", True, (255, 100, 100) if current_player == -1 else (200, 200, 200))
         
-        # Dessiner tous les blocs de la matrice Gymnasium
+        turn_str = "A VOUS DE JOUER" if current_player == 1 else "L'IA RÉFLÉCHIT..."
+        turn_text = self.font.render(turn_str, True, (255, 200, 0))
+        
+        # Affichage de la couleur secrète de M1
+        secret_color_id = self.env.secret_colors[1]
+        secret_text = self.font.render("Votre Couleur :", True, (255, 255, 255))
+        
+        self.screen.blit(score_p1, (15, 15))
+        self.screen.blit(score_p2, (self.width - 130, 15))
+        self.screen.blit(turn_text, (self.width // 2 - turn_text.get_width()//2, 15))
+        
+        self.screen.blit(secret_text, (self.width // 2 - 80, 45))
+        pygame.draw.rect(self.screen, COLORS.get(secret_color_id, COLORS[0]), pygame.Rect(self.width // 2 + 60, 45, 20, 20), border_radius=4)
+        
         for r in range(self.env.height):
             for c in range(self.env.width):
                 color_id = observation[r, c]
-                # Effet "marge" pour séparer visuellement les cubes
                 rect = pygame.Rect(
                     c * self.block_size + 2, 
                     r * self.block_size + self.margin_top + 2, 
@@ -55,12 +68,7 @@ class ColorPopGUI:
                 x, y = event.pos
                 y -= self.margin_top
                 if y < 0: return None
-                
-                # Conversion Pixel -> Int (Action Gym)
                 col = x // self.block_size
                 row = y // self.block_size
-                
-                # Formulation scalaire mathématique (row * width + col)
-                action_id = row * self.env.width + col
-                return action_id
+                return row * self.env.width + col
         return None

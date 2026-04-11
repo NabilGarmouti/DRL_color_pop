@@ -1,24 +1,46 @@
-import gymnasium as gym
+import numpy as np
+from core.envs.base import Environment
 
-class LineWorldEnv(gym.Env):
+class LineWorldEnv(Environment):
     """Environnement de Test 1D : Un couloir ligne."""
-    def __init__(self, size=5):
-        super().__init__()
+    def __init__(self, size=7):
         self.size = size
-        self.action_space = gym.spaces.Discrete(2) # 0: Gauche, 1: Droite
-        self.observation_space = gym.spaces.Discrete(self.size)
+        self.state = size // 2 # Commence au milieu (Req. Professeur)
         
-    def reset(self, seed=None, options=None):
-        super().reset(seed=seed)
-        self.state = 0 # Commence à uxtrème gauche
+    def reset(self):
+        self.state = self.size // 2
         return self.state, {}
         
+    def get_available_actions(self):
+        """Bloque les actions illégales (les murs)."""
+        if self.is_game_over(): return []
+        actions = []
+        if self.state > 0: actions.append(0)           # 0: Gauche
+        if self.state < self.size - 1: actions.append(1) # 1: Droite
+        return actions
+        
     def step(self, action):
-        if action == 1: self.state = min(self.size - 1, self.state + 1)
-        elif action == 0: self.state = max(0, self.state - 1)
+        if action not in self.get_available_actions():
+            # Action illégale filtrée, pas de pénalité arbitraire de Gym.
+            return self.state, 0.0, self.is_game_over(), {"illegal": True}
+            
+        if action == 1: self.state += 1
+        elif action == 0: self.state -= 1
         
-        terminated = (self.state == self.size - 1)
-        # Punition pour chaque pas pour forcer le chemin le plus court
-        reward = 1.0 if terminated else -0.01 
+        terminated = self.is_game_over()
+        # Plus de '-0.01' manuel. On a un reward propre uniquement à la cible.
+        reward = 1.0 if terminated else 0.0 
         
-        return self.state, reward, terminated, False, {}
+        return self.state, reward, terminated, {}
+
+    def is_game_over(self):
+        return self.state == self.size - 1
+
+    def encode_state(self):
+        """Vecteur d'état OHE (One-Hot Encoded) pour l'IA linéaire."""
+        vec = np.zeros(self.size, dtype=np.float32)
+        vec[self.state] = 1.0
+        return vec
+        
+    def get_current_player(self):
+        return 1
