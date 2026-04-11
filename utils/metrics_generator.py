@@ -45,3 +45,4 @@ if __name__ == "__main__":
     generate_graph("GridWorld_qlearning", "Phase 3: Q-Learning Tabulaire (GridWorld 5x5)", "Récompense Cumulée")
     generate_graph("TicTacToe_qlearning", "Phase 3: Q-Learning (Morpion Self-Play)", "Récompense Cumulée")
     generate_graph("colorpop_dqn_scores", "Phase 3: Déploiement Deep Q-Network (ColorPop Multi)", "Score Brute de Destruction")
+    generate_graph("colorpop_ppo_scores", "Phase 3: Déploiement Proximal Policy Optimization (PPO ColorPop)", "Score Brute de Destruction")

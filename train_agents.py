@@ -10,6 +10,7 @@ from core.envs.colorpop import ColorPopEnv
 
 from core.algorithms.q_learning import QLearningAgent
 from core.algorithms.dqn import DQNAgent
+from core.algorithms.ppo import PPOAgent
 
 # Dossiers de travail pour le rendu final
 os.makedirs("docs/metrics_data", exist_ok=True)
@@ -105,10 +106,50 @@ def train_dqn_colorpop(num_episodes=500):
         json.dump(history, f)
     print(" > Modèle Neuronal sauvegardé avec succès.")
 
+def train_ppo_colorpop(num_episodes=500):
+    env = ColorPopEnv(width=10, height=10, num_colors=4)
+    state_size = env.width * env.height
+    action_size = env.width * env.height
+    
+    agent = PPOAgent(state_size=state_size, action_size=action_size, update_every=512)
+    history = []
+    
+    print(f"\n[Laboratoire Deep Learning] Démarrage de l'agent PPO (Actor-Critic) sur ColorPop...")
+    for ep in range(1, num_episodes+1):
+        env.reset()
+        state = env.encode_state()
+        done = False
+        
+        while not done:
+            legal = env.get_available_actions()
+            if not legal: break
+            
+            action = agent.get_action(state, legal)
+            _, reward, done, _ = env.step(action)
+            next_state = env.encode_state()
+            next_legal = env.get_available_actions()
+            
+            agent.remember(state, action, reward, next_state, done, next_legal)
+            agent.train_step() # Le PPO bufferise puis calcule ses loss PPO quand il a 512 coups
+            state = next_state
+            
+        gross_score = float(max(env.scores[1], env.scores[-1]))
+        history.append(gross_score)
+            
+        if ep % 50 == 0:
+            avg_score = np.mean(history[-50:])
+            print(f" -> Épisode {ep}/{num_episodes} | Pts Moyen(50): {avg_score:.1f}")
+            
+    torch.save(agent.network.state_dict(), "docs/models/ppo_colorpop.pt")
+    with open("docs/metrics_data/colorpop_ppo_scores.json", "w") as f:
+        json.dump(history, f)
+    print(" > Cerveau PPO sauvegardé !")
+
 if __name__ == "__main__":
     print("====== DRL PIPELINE : LANCEMENT DES APPRENTISSAGES 100% MAISON ======\n")
     train_qlearning(LineWorldEnv, "LineWorld")
     train_qlearning(GridWorldEnv, "GridWorld")
     train_qlearning(TicTacToeEnv, "TicTacToe")
     train_dqn_colorpop()
+    train_ppo_colorpop()
     print("\n====== FIN DE LA PHASE D'APPRENTISSAGE ======")

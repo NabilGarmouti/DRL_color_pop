@@ -21,6 +21,13 @@ python train_agents.py
 ```
 *Génère les poids neuronaux `.pt` dans `docs/models` et les scores logs dans `docs/metrics_data`*.
 
+## 📚 Arsenal Algorithmique Inclus (Conforme au Syllabus)
+La bibliothèque `core/algorithms/` contient les implémentations "From-Scratch" (Sans module pré-mâché bas-niveau) de l'intégralité des spectres de RL demandés :
+1. **Value-Based** : Tabular Q-Learning, DQN, Double DQN (avec et sans Replay buffer classique / Prioritized PER).
+2. **Policy-Based** : REINFORCE (Vanilla, Mean-Baseline, Actor-Critic) et State of The Art P.P.O (Proximal Policy Optimization).
+3. **Plannification (Arbres)** : Random Rollout et algorithme absolu MCTS (Monte Carlo Tree Search avec noeuds UCB1).
+4. **Architectures Hybrides GAFAM** : Mode Expert Apprentice, structuration d'hybridation "AlphaZero" et Espace Latent (Dynamique Cachée Stochastique) de type "MuZero".
+
 ### 2. Générer les Graphiques de Performance (Metrics)
 Demandez à Matplotlib de lire les logs d'apprentissage générés précédemment, pour construire les belles courbes du "Learning Rate" :
 ```bash

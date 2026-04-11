@@ -13,14 +13,15 @@ import ui.test_envs_gui as gui
 def main_menu():
 
     while True:
-        print("\n=== SÉLECTEUR D'ENVIRONNEMENTS (PHASE 2 - NO GYM) ===")
+        print("\n=== SÉLECTEUR D'ENVIRONNEMENTS (PHASE 3 - DRL EXPERT) ===")
         print("[1] Lancer LineWorld (Interface PyGame)")
         print("[2] Lancer GridWorld (Interface PyGame)")
-        print("[3] Lancer Tic-Tac-Toe (Interface PyGame Multi-Joueurs)")
-        print("[4] Lancer ColorPop (Jeu Principal PyGame Multi-Joueurs)")
+        print("[3] Lancer Tic-Tac-Toe (Interface PyGame Multi-Joueurs Humain)")
+        print("[4] Lancer ColorPop (Arène Finale Pytorch DQN/PPO)")
+        print("[5] Lancer Tic-Tac-Toe (DÉMONSTRATION : Affronter l'Arbre MCTS Invincible !)")
         print("[0] Quitter le programme")
         
-        choix = input("\n> Choisissez l'environnement à tester (0-4) : ")
+        choix = input("\n> Choisissez l'environnement à tester (0-5) : ")
         
         if choix == '1':
             env = LineWorldEnv(size=7)
@@ -35,6 +36,10 @@ def main_menu():
             print("\nLancement de ColorPop via la surcouche UI PyGame...")
             import play_human
             play_human.main()
+        elif choix == '5':
+            print("\n Génération d'un arbre MCTS à 1500 Noeuds d'exploration (UCT)...")
+            env = TicTacToeEnv()
+            gui.draw_tic_tac_toe_vs_mcts(env)
         elif choix == '0':
             print("Extinction des moteurs. Bye !")
             sys.exit(0)

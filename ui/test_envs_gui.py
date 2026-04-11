@@ -183,3 +183,80 @@ def draw_tic_tac_toe(env):
                     pygame.time.wait(2500)
                     
     pygame.quit()
+
+def draw_tic_tac_toe_vs_mcts(env):
+    """Soutenance Démo : Affronter l'Arbre MCTS (Heuristique)."""
+    from core.algorithms.mcts import MCTSAgent
+    pygame.init()
+    cell_size = 120
+    width = 3 * cell_size
+    height = 3 * cell_size + 50
+    screen = pygame.display.set_mode((width, height))
+    pygame.display.set_caption("Soutenance : Vous vs MCTS (O)")
+    font_large = pygame.font.Font(None, 80)
+    font_small = pygame.font.Font(None, 24)
+    
+    agent = MCTSAgent(num_simulations=1500)
+    obs, _ = env.reset()
+    done = False
+    
+    real_board = np.zeros((3,3), dtype=np.int8)
+    real_player = 1
+    
+    while not done:
+        screen.fill(WHITE)
+        for i in range(1, 3):
+            pygame.draw.line(screen, BLACK, (0, i*cell_size+50), (width, i*cell_size+50), 3)
+            pygame.draw.line(screen, BLACK, (i*cell_size, 50), (i*cell_size, height), 3)
+            
+        for r in range(3):
+            for c in range(3):
+                val = real_board[r, c]
+                rect = pygame.Rect(c*cell_size, r*cell_size+50, cell_size, cell_size)
+                if val == 1: screen.blit(font_large.render("X", True, BLUE), font_large.render("X", True, BLUE).get_rect(center=rect.center))
+                elif val == -1: screen.blit(font_large.render("O", True, RED), font_large.render("O", True, RED).get_rect(center=rect.center))
+                    
+        instruction = font_small.render("À Vous (X)" if real_player == 1 else "L'Arbre MCTS calcule (O)...", True, BLACK)
+        screen.blit(instruction, (10, 15))
+        pygame.display.flip()
+        
+        action = None
+        if real_player == -1:
+            pygame.time.wait(100)
+            action = agent.get_action(obs, env.get_available_actions(), env)
+        else:
+            for event in pygame.event.get():
+                if event.type == pygame.QUIT:
+                    pygame.quit()
+                    return
+                elif event.type == pygame.MOUSEBUTTONDOWN:
+                    mx, my = event.pos
+                    if my > 50:
+                        cc = mx // cell_size
+                        rr = (my - 50) // cell_size
+                        action = rr * 3 + cc
+                        
+        if action is not None:
+            legal = env.get_available_actions()
+            if action in legal:
+                obs, reward, done, _ = env.step(action)
+                row, col = divmod(action, 3)
+                real_board[row, col] = real_player
+                
+                if not done:
+                    real_player *= -1
+                else:
+                    if reward == 1.0: print("VICTOIRE !")
+                    else: print("EGALITÉ (Le MCTS ne perd jamais) !")
+                    
+                    screen.fill(WHITE)
+                    for rr in range(3):
+                        for cc in range(3):
+                            v = real_board[rr, cc]
+                            rt = pygame.Rect(cc*cell_size, rr*cell_size+50, cell_size, cell_size)
+                            if v == 1: screen.blit(font_large.render("X", True, BLUE), font_large.render("X", True, BLUE).get_rect(center=rt.center))
+                            elif v == -1: screen.blit(font_large.render("O", True, RED), font_large.render("O", True, RED).get_rect(center=rt.center))
+                    pygame.display.flip()
+                    pygame.time.wait(2500)
+                    
+    pygame.quit()
