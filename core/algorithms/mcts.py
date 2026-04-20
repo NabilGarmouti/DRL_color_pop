@@ -5,7 +5,7 @@ import math
 class RandomRolloutAgent:
     """Heuristique : Pour chaque Action Légale, on clone l'environnement virtuel et on joue de façon 
     totalement aléatoire (Rollout) jusqu'à la fin. L'action avec la plus grosse récompense espérée est choisie."""
-    def __init__(self, simulations_per_action=10):
+    def __init__(self, simulations_per_action=100):
         self.simulations_per_action = simulations_per_action
 
     def get_action(self, state, legal_actions, fake_env_clone):

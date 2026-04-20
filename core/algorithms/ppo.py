@@ -19,7 +19,7 @@ class PPOActorCritic(nn.Module):
 
 class PPOAgent:
     """Agent Proximal Policy Optimization From-Scratch (Actor-Critic)."""
-    def __init__(self, state_size, action_size, lr=3e-4, gamma=0.99, clip_epsilon=0.2, k_epochs=4, update_every=512):
+    def __init__(self, state_size, action_size, lr=3e-4, gamma=0.99, clip_epsilon=0.2, k_epochs=10, update_every=512):
         self.state_size = state_size
         self.action_size = action_size
         self.gamma = gamma

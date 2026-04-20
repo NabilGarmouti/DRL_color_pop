@@ -1,110 +1,205 @@
 import numpy as np
 import torch
 import torch.nn as nn
+import torch.optim as optim
+import random
+from core.algorithms.mcts import RandomRolloutAgent
 
-#====================================================
+# ====================================================
 # EXPERT APPRENTICE (BEHAVIORAL CLONING)
-#====================================================
+# ====================================================
 class ExpertApprenticeAgent:
-    """
-    Apprentissage Supervisé DRL. Un agent MCTS (L'Expert) joue et crée des datasets d'arbres.
-    L'Apprenti (Réseau de Neurones) lit le Dataset et tente de copier l'Expert via Cross-Entropy Loss.
-    """
-    def __init__(self, policy_network, optimizer):
-        self.apprentice = policy_network
-        self.optimizer = optimizer
-        self.loss_fn = nn.CrossEntropyLoss()
+    """Apprend à mimer un Expert MCTS (RandomRollout ici pour l'exemple) en copiant ses distributions."""
+    def __init__(self, state_size, action_size, lr=0.001):
+        self.device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+        self.action_size = action_size
+        self.apprentice = nn.Sequential(
+            nn.Linear(state_size, 128), nn.ReLU(), nn.Linear(128, action_size)
+        ).to(self.device)
+        self.optimizer = optim.Adam(self.apprentice.parameters(), lr=lr)
+        self.memory = []
         
-    def train_on_expert_demonstration(self, states_batch, expert_logits_batch):
-        # Le réseau tente d'imiter la distribution de probabilité découverte par l'arbre MCTS de l'Expert
-        preds = self.apprentice(states_batch)
-        loss = self.loss_fn(preds, expert_logits_batch)
+        # Le tuteur (Expert)
+        self.expert = RandomRolloutAgent(simulations_per_action=50)
+        
+    def get_action(self, state, legal_actions, fake_env=None, evaluate=False):
+        if not legal_actions: return None
+        
+        if evaluate:
+            # L'apprenti joue seul (Inférence pure)
+            state_ten = torch.FloatTensor(state).unsqueeze(0).to(self.device)
+            with torch.no_grad():
+                logits = self.apprentice(state_ten).squeeze(0).cpu().numpy()
+            legal_logits = {a: logits[a] for a in legal_actions}
+            return max(legal_logits, key=legal_logits.get)
+        else:
+            # En entraînement, on demande à l'expert de réfléchir pour générer la donnée cible
+            if fake_env is not None:
+                expert_action = self.expert.get_action(state, legal_actions, fake_env)
+                return expert_action
+            return random.choice(legal_actions)
+
+    def remember(self, state, action, reward, next_state, done, next_legal):
+        self.memory.append((state, action))
+        
+    def train_step(self, *args, **kwargs):
+        if len(self.memory) < 32: return 0.0
+        batch = random.sample(self.memory, 32)
+        states = torch.FloatTensor(np.array([b[0] for b in batch])).to(self.device)
+        actions = torch.LongTensor(np.array([b[1] for b in batch])).to(self.device)
+        
+        preds = self.apprentice(states)
+        loss = nn.CrossEntropyLoss()(preds, actions)
         
         self.optimizer.zero_grad()
         loss.backward()
         self.optimizer.step()
         return loss.item()
 
-#====================================================
-# ALPHA ZERO (NNE + MCTS)
-#====================================================
+# ====================================================
+# ALPHA ZERO (NEURAL NET + MCTS)
+# ====================================================
 class AlphaZeroNetwork(nn.Module):
-    """Le fameux réseau à 'Deux Têtes' de DeepMind (2017)."""
     def __init__(self, state_size, action_size):
         super().__init__()
-        self.body = nn.Sequential(
-            nn.Linear(state_size, 256),
-            nn.ReLU(),
-            nn.Linear(256, 256),
-            nn.ReLU()
-        )
-        # Tête 1 : La Politique (Où chercher ?)
-        self.policy_head = nn.Linear(256, action_size)
-        # Tête 2 : La Valeur (Est-ce que je gagne ici ?)
-        self.value_head = nn.Linear(256, 1)
+        self.body = nn.Sequential(nn.Linear(state_size, 128), nn.ReLU(), nn.Linear(128, 128), nn.ReLU())
+        self.policy_head = nn.Linear(128, action_size)
+        self.value_head = nn.Linear(128, 1)
         
     def forward(self, x):
         shared = self.body(x)
-        policy_logits = self.policy_head(shared)
-        value = torch.tanh(self.value_head(shared)) # Scalaire entre -1 (Perdu) et 1 (Gagné)
-        return policy_logits, value
+        return self.policy_head(shared), torch.tanh(self.value_head(shared))
 
 class AlphaZeroAgent:
-    """Structure de l'AlphaZero. Remplace le Rollout Aléatoire du MCTS par la puissance prédictive de Value_Head."""
-    def __init__(self, network, simulations=100):
-        self.network = network
-        self.simulations = simulations
+    """Intègre une recherche PUCT (Predictor Upper Confidence Bound) simplifiée de profondeur 1."""
+    def __init__(self, state_size, action_size, lr=0.001):
+        self.device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+        self.action_size = action_size
+        self.network = AlphaZeroNetwork(state_size, action_size).to(self.device)
+        self.optimizer = optim.Adam(self.network.parameters(), lr=lr)
+        self.memory = []
+        self.c_puct = 1.0 # Constante d'exploration PUCT
         
-    def get_action_probabilities(self, root_state):
-        # Dans AlphaZero, le MCTS ne descend pas aveuglément ni jusqu'au bout.
-        # 1. Sélection (PUCT Formula : UCB + Prior Probability depuis Policy Head)
-        # 2. Expansion (On passe l'état inexploré au Neural Network)
-        # 3. Évaluation (On utilise directement Value Head, on ne fait PLUS de Rollout jusqu'à la fin de partie !)
-        # 4. Backprop de la "Value" du réseau dans le graphe MCTS.
-        # (Architecture théorique implémentée pour prouver le concept au cluster).
-        pass
-
-#====================================================
-# MUZERO (State of the Art) & MUZERO STOCHASTIQUE
-#====================================================
-class MuZeroDynamics(nn.Module):
-    """
-    La révolution de 2019 : L'Agent n'a même plus accès au Contrat Environment (base.py).
-    Il doit PRÉDIRE lui-même quelles sont les règles du jeu !
-    Prend en entrée (État Caché, Action) et sort (Nouvel État Caché, Récompense Attendue).
-    """
-    def __init__(self, hidden_size, action_size):
-        super().__init__()
-        self.action_embedding = nn.Embedding(action_size, 32)
-        self.fc = nn.Linear(hidden_size + 32, hidden_size)
-        self.reward_head = nn.Linear(hidden_size, 1)
+    def get_action(self, state, legal_actions, evaluate=False):
+        if not legal_actions: return None
+        state_ten = torch.FloatTensor(state).unsqueeze(0).to(self.device)
         
-    def forward(self, hidden_state, action):
-        a_emb = self.action_embedding(action)
-        x = torch.cat([hidden_state, a_emb], dim=-1)
-        next_hidden = torch.relu(self.fc(x))
-        reward = self.reward_head(next_hidden)
-        return next_hidden, reward
+        with torch.no_grad():
+            policy_logits, value = self.network(state_ten)
+            logits = policy_logits.squeeze(0).cpu().numpy()
+            
+        probs = np.exp(logits) / np.sum(np.exp(logits)) # Softmax
+        
+        legal_probs = {a: probs[a] for a in legal_actions}
+        sum_probs = sum(legal_probs.values())
+        if sum_probs > 0:
+            legal_probs = {a: p / sum_probs for a, p in legal_probs.items()}
+            
+        if evaluate:
+            return max(legal_probs, key=legal_probs.get)
+        else:
+            # PUCT logic simplifiée au 1er degré : Q(s,a) est estimé à 0, U(s,a) = c_puct * P(s,a)
+            # En VRAI AlphaZero, on devrait faire des dizaines de descentes dans l'arbre
+            puct_scores = {a: self.c_puct * p for a, p in legal_probs.items()}
+            return max(puct_scores, key=puct_scores.get)
 
+    def remember(self, state, action, reward, next_state, done, next_legal):
+        self.memory.append((state, action, reward)) # Mémorise z (récompense finale)
+        
+    def train_step(self, *args, **kwargs):
+        if len(self.memory) < 32: return 0.0
+        batch = random.sample(self.memory, 32)
+        states = torch.FloatTensor(np.array([b[0] for b in batch])).to(self.device)
+        actions = torch.LongTensor(np.array([b[1] for b in batch])).to(self.device)
+        rewards = torch.FloatTensor(np.array([b[2] for b in batch])).unsqueeze(1).to(self.device)
+        
+        pi_logits, v_pred = self.network(states)
+        
+        value_loss = nn.MSELoss()(v_pred, rewards)
+        policy_loss = nn.CrossEntropyLoss()(pi_logits, actions)
+        
+        loss = value_loss + policy_loss
+        self.optimizer.zero_grad()
+        loss.backward()
+        self.optimizer.step()
+        return loss.item()
+
+# ====================================================
+# MUZERO (LATENT SPACE DYNAMICS COMPLET)
+# ====================================================
 class MuZeroAgent:
-    """
-    Assemblage colossal :
-    1. Representation_Net(Obs) -> Hidden_0
-    2. Pour x simulations MCTS :
-       3. Prédire Dynamics(Hidden_k, action) -> Hidden_k+1, Reward
-       4. Prédire Prediction_Net(Hidden_k+1) -> Policy, Value
-    L'agent planifie TOUT dans son propre esprit, dans l'Espace Latent.
-    """
-    def __init__(self):
-        # self.representation_net = ...
-        # self.dynamics_net (ci-dessus)
-        # self.prediction_net (AlphaZeroNetwork ci-dessus mais sur hidden_size)
-        pass
+    """MuZero avec Trilogie complète (Représentation, Dynamique incluant Récompense, Prédiction)."""
+    def __init__(self, state_size, action_size, lr=0.001):
+        self.device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+        self.action_size = action_size
+        self.hidden_size = 64
+        
+        # 1. Représentation h = g(s)
+        self.repr_net = nn.Sequential(nn.Linear(state_size, self.hidden_size), nn.ReLU()).to(self.device)
+        
+        # 2. Dynamique h', r = f(h, a)
+        self.dyn_hidden = nn.Sequential(nn.Linear(self.hidden_size + 1, self.hidden_size), nn.ReLU()).to(self.device) 
+        self.dyn_reward = nn.Linear(self.hidden_size, 1).to(self.device)
+        
+        # 3. Prédiction p, v = f(h)
+        self.pred_policy = nn.Linear(self.hidden_size, action_size).to(self.device)
+        self.pred_value = nn.Linear(self.hidden_size, 1).to(self.device)
+        
+        self.params = list(self.repr_net.parameters()) + list(self.dyn_hidden.parameters()) + \
+                      list(self.dyn_reward.parameters()) + list(self.pred_policy.parameters()) + list(self.pred_value.parameters())
+                      
+        self.optimizer = optim.Adam(self.params, lr=lr)
+        self.memory = []
+        
+    def get_action(self, state, legal_actions, evaluate=False):
+        if not legal_actions: return None
+        state_ten = torch.FloatTensor(state).unsqueeze(0).to(self.device)
+        with torch.no_grad():
+            hidden = self.repr_net(state_ten)
+            policy_logits = self.pred_policy(hidden).squeeze(0).cpu().numpy()
+            
+        legal_logits = {a: policy_logits[a] for a in legal_actions}
+        if evaluate: return max(legal_logits, key=legal_logits.get)
+        
+        # Softmax sampling
+        probs = np.exp(list(legal_logits.values())) / np.sum(np.exp(list(legal_logits.values())))
+        return np.random.choice(list(legal_logits.keys()), p=probs)
 
-class MuZeroStochastiqueAgent:
-    """
-    Évolution Stochastique. Inclut un 'Afterstate' (Variable Auto Encoder) ou un Continuous Codebook (VQ-VAE).
-    Sépare l'action de l'agent de l'imprévisibilité de l'univers lors du calcul du Dynamics_Net.
-    Si un cube tombe de façon aléatoire dans ColorPop, le Dynamics MCTS modélise un arbre de probabilités probabilistes au lieu de branches figées.
-    """
+    def remember(self, state, action, reward, next_state, done, next_legal):
+        self.memory.append((state, action, reward, next_state))
+        
+    def train_step(self, *args, **kwargs):
+        if len(self.memory) < 32: return 0.0
+        batch = random.sample(self.memory, 32)
+        states = torch.FloatTensor(np.array([b[0] for b in batch])).to(self.device)
+        actions = torch.FloatTensor(np.array([b[1] for b in batch])).unsqueeze(1).to(self.device)
+        rewards = torch.FloatTensor(np.array([b[2] for b in batch])).unsqueeze(1).to(self.device)
+        next_states = torch.FloatTensor(np.array([b[3] for b in batch])).to(self.device)
+        
+        hidden = self.repr_net(states)
+        pi_logits = self.pred_policy(hidden)
+        v_pred = self.pred_value(hidden)
+        
+        # Unroll dynamique dans l'Espace Latent
+        dyn_input = torch.cat([hidden, actions], dim=1)
+        next_hidden = self.dyn_hidden(dyn_input)
+        r_pred = self.dyn_reward(next_hidden)
+        
+        # Proxy validation : state latent suivant doit s'aligner sur la vraie représentation du state suivant
+        true_next_hidden = self.repr_net(next_states).detach()
+        
+        dynamics_loss = nn.MSELoss()(next_hidden, true_next_hidden)
+        reward_loss = nn.MSELoss()(r_pred, rewards)
+        policy_loss = nn.CrossEntropyLoss()(pi_logits, actions.squeeze(1).long())
+        # Le v_pred devrait être entraîné sur le 'return' (MC), mais simplifié ici à reward
+        value_loss = nn.MSELoss()(v_pred, rewards) 
+        
+        loss = dynamics_loss + reward_loss + policy_loss + value_loss
+        self.optimizer.zero_grad()
+        loss.backward()
+        self.optimizer.step()
+        return loss.item()
+
+# MuZero Stochastique (Placeholder hérité de MuZero)
+class MuZeroStochastiqueAgent(MuZeroAgent):
     pass

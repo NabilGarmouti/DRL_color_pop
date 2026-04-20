@@ -5,7 +5,7 @@ class QLearningAgent:
     Agent Q-Learning Tabulaire (Classic Reinforcement Learning).
     Idéal pour GridWorld, LineWorld et Tic-Tac-Toe.
     """
-    def __init__(self, action_size=10, learning_rate=0.1, gamma=0.99, epsilon=1.0, epsilon_decay=0.995, epsilon_min=0.01):
+    def __init__(self, action_size=10, learning_rate=0.1, gamma=0.99, epsilon=1.0, epsilon_decay=0.999, epsilon_min=0.01):
         self.q_table = {}
         self.action_size = action_size
         self.lr = learning_rate
