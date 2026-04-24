@@ -200,6 +200,89 @@ class MuZeroAgent:
         self.optimizer.step()
         return loss.item()
 
-# MuZero Stochastique (Placeholder hérité de MuZero)
+# ====================================================
+# MUZERO STOCHASTIQUE (avec Chance Encoder)
+# ====================================================
 class MuZeroStochastiqueAgent(MuZeroAgent):
-    pass
+    """MuZero Stochastique : ajoute un Chance Encoder qui modélise les transitions
+    aléatoires de l'environnement (ex: couleur secrète dans ColorPop, coups adverses).
+    Papier : Planning in Stochastic Environments with a Learned Model (Antonoglou et al., 2022).
+    """
+    def __init__(self, state_size, action_size, lr=0.001):
+        super().__init__(state_size, action_size, lr)
+        
+        # Chance Encoder : prédit la distribution des événements stochastiques
+        # Il encode l'aléa de l'environnement dans un vecteur latent de "chance"
+        self.chance_size = 8  # Taille de l'espace de chance latent
+        self.chance_encoder = nn.Sequential(
+            nn.Linear(self.hidden_size, 32), nn.ReLU(),
+            nn.Linear(32, self.chance_size)
+        ).to(self.device)
+        
+        # La dynamique prend maintenant hidden + action + chance
+        self.dyn_hidden = nn.Sequential(
+            nn.Linear(self.hidden_size + 1 + self.chance_size, self.hidden_size), nn.ReLU()
+        ).to(self.device)
+        
+        # Reconstruire la liste de paramètres avec le chance encoder
+        self.params = list(self.repr_net.parameters()) + list(self.dyn_hidden.parameters()) + \
+                      list(self.dyn_reward.parameters()) + list(self.pred_policy.parameters()) + \
+                      list(self.pred_value.parameters()) + list(self.chance_encoder.parameters())
+        self.optimizer = optim.Adam(self.params, lr=lr)
+    
+    def get_action(self, state, legal_actions, evaluate=False):
+        if not legal_actions: return None
+        state_ten = torch.FloatTensor(state).unsqueeze(0).to(self.device)
+        with torch.no_grad():
+            hidden = self.repr_net(state_ten)
+            policy_logits = self.pred_policy(hidden).squeeze(0).cpu().numpy()
+            
+        legal_logits = {a: policy_logits[a] for a in legal_actions}
+        if evaluate: return max(legal_logits, key=legal_logits.get)
+        
+        # Softmax sampling avec bruit stochastique
+        logit_vals = np.array(list(legal_logits.values()))
+        logit_vals = logit_vals - logit_vals.max()  # Stabilité numérique
+        probs = np.exp(logit_vals) / np.sum(np.exp(logit_vals))
+        return np.random.choice(list(legal_logits.keys()), p=probs)
+        
+    def train_step(self, *args, **kwargs):
+        if len(self.memory) < 32: return 0.0
+        batch = random.sample(self.memory, 32)
+        states = torch.FloatTensor(np.array([b[0] for b in batch])).to(self.device)
+        actions = torch.FloatTensor(np.array([b[1] for b in batch])).unsqueeze(1).to(self.device)
+        rewards = torch.FloatTensor(np.array([b[2] for b in batch])).unsqueeze(1).to(self.device)
+        next_states = torch.FloatTensor(np.array([b[3] for b in batch])).to(self.device)
+        
+        hidden = self.repr_net(states)
+        pi_logits = self.pred_policy(hidden)
+        v_pred = self.pred_value(hidden)
+        
+        # Chance Encoder : génère un vecteur de "chance" à partir de l'état latent
+        chance_logits = self.chance_encoder(hidden)
+        # Gumbel-Softmax pour rendre le sampling différentiable
+        chance_sample = torch.softmax(chance_logits + torch.randn_like(chance_logits) * 0.1, dim=-1)
+        
+        # Unroll dynamique avec chance intégrée
+        dyn_input = torch.cat([hidden, actions, chance_sample], dim=1)
+        next_hidden = self.dyn_hidden(dyn_input)
+        r_pred = self.dyn_reward(next_hidden)
+        
+        # Cible : l'état latent suivant observé
+        true_next_hidden = self.repr_net(next_states).detach()
+        
+        dynamics_loss = nn.MSELoss()(next_hidden, true_next_hidden)
+        reward_loss = nn.MSELoss()(r_pred, rewards)
+        policy_loss = nn.CrossEntropyLoss()(pi_logits, actions.squeeze(1).long())
+        value_loss = nn.MSELoss()(v_pred, rewards)
+        
+        # Régularisation du chance encoder (entropie pour encourager la diversité)
+        chance_probs = torch.softmax(chance_logits, dim=-1)
+        entropy_loss = -0.01 * torch.mean(torch.sum(chance_probs * torch.log(chance_probs + 1e-8), dim=-1))
+        
+        loss = dynamics_loss + reward_loss + policy_loss + value_loss + entropy_loss
+        self.optimizer.zero_grad()
+        loss.backward()
+        self.optimizer.step()
+        return loss.item()
+
