@@ -10,8 +10,14 @@ def main():
     env = ColorPopEnv(width=10, height=10, num_colors=4)
     gui = ColorPopGUI(env)
     
-    models_dir = "docs/models"
-    available_models = [f for f in os.listdir(models_dir) if f.endswith(".pt") and "ColorPop" in f]
+    models_dir = "docs/results/ColorPop/models"
+    
+    # Vérification de sécurité si le dossier n'existe pas encore
+    if not os.path.exists(models_dir):
+        print(f"[ERREUR] Le dossier {models_dir} n'existe pas. Les agents n'ont pas encore fini leur entraînement sur ColorPop.")
+        available_models = []
+    else:
+        available_models = [f for f in os.listdir(models_dir) if f.endswith(".pt") and "ColorPop" in f]
     
     agent = RandomPlayer()
     is_dqn = False

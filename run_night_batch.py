@@ -30,13 +30,26 @@ def evaluate_heuristic_agents(env_name, env_class, env_kwargs):
     metrics_dir = os.path.join(base_dir, "metrics")
     os.makedirs(metrics_dir, exist_ok=True)
     
+    # Configuration Dynamique (ColorPop est trop massif pour beaucoup de simulations)
+    if env_name == "ColorPop":
+        num_sim = 50
+        num_rollouts = 5
+    else:
+        num_sim = 1000  # Retour à une vraie intelligence pour TicTacToe/GridWorld
+        num_rollouts = 50
+        
     agents_heuristic = [
-        ("MCTS", MCTSAgent(num_simulations=200)),          # 200 simulations (raisonnable)
-        ("RandomRollout", RandomRolloutAgent(simulations_per_action=10))  # 10 rollouts par action
+        ("MCTS", MCTSAgent(num_simulations=num_sim)),
+        ("RandomRollout", RandomRolloutAgent(simulations_per_action=num_rollouts))
     ]
     
     for name, agent in agents_heuristic:
         full_name = f"{env_name}_{name}"
+        csv_path = os.path.join(metrics_dir, f"{full_name}_benchmark.csv")
+        if os.path.exists(csv_path):
+            print(f"⏭️  [RESUME] {full_name} déjà évalué. On passe au suivant !")
+            continue
+            
         print(f"\n🎲 Évaluation Heuristique : {full_name} (20 parties réelles)...")
         
         metrics = evaluate_agent(agent, env_class, env_kwargs, eval_episodes=20, is_heuristic=True)

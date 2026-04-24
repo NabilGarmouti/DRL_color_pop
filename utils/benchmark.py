@@ -18,7 +18,11 @@ def evaluate_agent(agent, env_class, env_kwargs, eval_episodes=50, is_heuristic=
     
     env = env_class(**env_kwargs)
     
-    for _ in range(eval_episodes):
+    for ep in range(eval_episodes):
+        if is_heuristic:
+            # Affichage dynamique sur la même ligne
+            print(f"   ... Partie Heuristique {ep+1}/{eval_episodes} en cours ...", end='\r', flush=True)
+            
         env.reset()
         state = env.encode_state()
         done = False
@@ -89,6 +93,13 @@ def run_training_campaign(agent_name, agent, env_class, env_kwargs, total_episod
     metrics_dir = os.path.join(base_dir, "metrics")
     models_dir = os.path.join(base_dir, "models")
     graphs_dir = os.path.join(base_dir, "graphs")
+    
+    # [PATCH] Système de Reprise (Resume)
+    csv_path = os.path.join(metrics_dir, f"{agent_name}_benchmark.csv")
+    if os.path.exists(csv_path):
+        print(f"⏭️  [RESUME] {agent_name} déjà entraîné (CSV trouvé). On passe au suivant !")
+        return []
+        
     os.makedirs(metrics_dir, exist_ok=True)
     os.makedirs(models_dir, exist_ok=True)
     os.makedirs(graphs_dir, exist_ok=True)

@@ -22,12 +22,14 @@ class RandomRolloutAgent:
                 score = reward
                 
                 # Rollout pur (Jouer aléatoirement jusqu'au bout de la matrice temporelle)
-                while not done:
+                sim_steps = 0
+                while not done and sim_steps < 50: # Sécurité Anti-Boucle infinie
                     sim_legals = env.get_available_actions()
                     if not sim_legals: break
                     random_act = np.random.choice(sim_legals)
                     _, r, done, _ = env.step(random_act)
                     score += r
+                    sim_steps += 1
                     
                 total_score += score
                 
@@ -91,12 +93,14 @@ class MCTSAgent:
             # 3. SIMULATION (Le fameux Rollout Aléatoire)
             temp_done = env.is_game_over()
             sim_reward = 0
-            while not temp_done:
+            sim_steps = 0
+            while not temp_done and sim_steps < 50: # Sécurité Anti-Boucle infinie
                 acts = env.get_available_actions()
                 if not acts: break
                 a = np.random.choice(acts)
                 _, r, temp_done, _ = env.step(a)
                 sim_reward += r
+                sim_steps += 1
                 
             # 4. BACKPROPAGATION (Remontée de la valeur MCTS le long des branches parents)
             while node is not None:
