@@ -10,21 +10,64 @@ def main():
     env = ColorPopEnv(width=10, height=10, num_colors=4)
     gui = ColorPopGUI(env)
     
-    model_path = "docs/models/dqn_colorpop.pt"
+    models_dir = "docs/models"
+    available_models = [f for f in os.listdir(models_dir) if f.endswith(".pt") and "ColorPop" in f]
+    
+    agent = RandomPlayer()
     is_dqn = False
-    try:
-        if os.path.exists(model_path):
-            print("\n[INFO] Cerveau Neural Deep Q-Network détecté ! L'IA est chargée et active.")
-            agent = DQNAgent(state_size=env.width*env.height, action_size=env.width*env.height)
-            agent.q_network.load_state_dict(torch.load(model_path, map_location=agent.device, weights_only=True))
-            agent.epsilon = 0.0 # Force la tactique calculée (Désactive l'exploration)
-            is_dqn = True
-        else:
-            raise FileNotFoundError
-    except Exception as e:
-        print("\n[INFO] Aucun poids DQN trouvé (ou erreur PyTorch). Basculement vers l'Agent Aléatoire (Random).")
-        agent = RandomPlayer()
-        is_dqn = False
+    
+    if available_models:
+        print("\n=== CHOIX DU CERVEAU DE L'I.A ===")
+        for i, m in enumerate(available_models):
+            print(f"[{i+1}] {m}")
+        print("[0] Jouer contre un Random (I.A stupide)")
+        
+        choix = input("\n> Contre quel modèle voulez-vous jouer ? (0 pour Random) : ")
+        if choix != '0' and choix.isdigit() and 1 <= int(choix) <= len(available_models):
+            selected_model = available_models[int(choix)-1]
+            model_path = os.path.join(models_dir, selected_model)
+            
+            try:
+                # Instanciation dynamique selon le nom du fichier
+                state_size = (env.width*env.height) + 1 # POMDP resolu
+                action_size = env.width*env.height
+                
+                if "DQN" in selected_model:
+                    from core.algorithms.advanced_dqn import DoubleDQNAgent, DDQNWithReplayAgent, DDQNWithPERAgent
+                    from core.algorithms.dqn import DQNAgent
+                    if "Double_DQN" in selected_model: agent = DoubleDQNAgent(state_size, action_size)
+                    elif "DDQN_Replay" in selected_model: agent = DDQNWithReplayAgent(state_size, action_size)
+                    elif "DDQN_PER" in selected_model: agent = DDQNWithPERAgent(state_size, action_size)
+                    else: agent = DQNAgent(state_size, action_size)
+                    
+                    agent.q_network.load_state_dict(torch.load(model_path, map_location=agent.device, weights_only=True))
+                    agent.epsilon = 0.0
+                    
+                elif "PPO" in selected_model:
+                    from core.algorithms.ppo import PPOAgent
+                    agent = PPOAgent(state_size, action_size)
+                    agent.network.load_state_dict(torch.load(model_path, map_location=agent.device, weights_only=True))
+                    
+                elif "REINFORCE" in selected_model:
+                    from core.algorithms.reinforce import ReinforceAgent, ReinforceBaselineAgent, ActorCriticAgent
+                    if "ActorCritic" in selected_model:
+                        agent = ActorCriticAgent(state_size, action_size)
+                        agent.actor.load_state_dict(torch.load(model_path, map_location=agent.device, weights_only=True))
+                    elif "MeanBaseline" in selected_model:
+                        agent = ReinforceBaselineAgent(state_size, action_size)
+                        agent.network.load_state_dict(torch.load(model_path, map_location=agent.device, weights_only=True))
+                    else:
+                        agent = ReinforceAgent(state_size, action_size)
+                        agent.network.load_state_dict(torch.load(model_path, map_location=agent.device, weights_only=True))
+                
+                is_dqn = True # Flag pour utiliser l'interface tensorielle
+                print(f"\n[INFO] Modèle neuronal {selected_model} chargé et prêt au combat !")
+            except Exception as e:
+                print(f"[ERREUR] Impossible de charger {selected_model}: {e}. Basculement sur Random.")
+                agent = RandomPlayer()
+                is_dqn = False
+    else:
+        print("\n[INFO] Aucun poids neuronal détecté dans docs/models. Basculement vers l'Agent Aléatoire.")
         
     obs, _ = env.reset()
     gui.draw_board(obs, env.scores, env.current_player)

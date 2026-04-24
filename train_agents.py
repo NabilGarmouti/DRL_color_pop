@@ -62,7 +62,7 @@ def train_qlearning(env_class, env_name, size=None, num_episodes=2000):
 
 def train_dqn_colorpop(num_episodes=500):
     env = ColorPopEnv(width=10, height=10, num_colors=4)
-    state_size = env.width * env.height
+    state_size = (env.width * env.height) + 1 # +1 pour la couleur secrète
     action_size = env.width * env.height
     
     agent = DQNAgent(state_size=state_size, action_size=action_size, epsilon_decay=0.99)

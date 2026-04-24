@@ -86,7 +86,10 @@ class ColorPopEnv(Environment):
         return len(self.get_available_actions()) == 0
 
     def encode_state(self):
-        return (self.board.flatten() / self.num_colors).astype(np.float32)
+        # On passe la grille ET la couleur secrète du joueur courant au réseau de neurones !
+        board_array = (self.board.flatten() / self.num_colors).astype(np.float32)
+        my_color = np.array([self.secret_colors[self.current_player] / self.num_colors], dtype=np.float32)
+        return np.concatenate([board_array, my_color])
         
     def get_current_player(self):
         return self.current_player

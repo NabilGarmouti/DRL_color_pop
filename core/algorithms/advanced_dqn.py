@@ -115,36 +115,49 @@ class DDQNWithReplayAgent(DoubleDQNAgent):
 
 
 class PrioritizedReplayBuffer:
-    """Stockage avec Probabilités échantillonnées selon l'erreur de perte (TD Error) !"""
+    """Stockage avec Probabilités échantillonnées selon l'erreur de perte (TD Error) !
+    Optimisé avec un buffer circulaire (O(1) insertion)."""
     def __init__(self, capacity=100000, alpha=0.6):
         self.capacity = capacity
         self.alpha = alpha
         self.memory = []
         self.priorities = []
+        self.cursor = 0
+        self.max_prio = 1.0
         
     def add(self, transition, error):
         priority = (abs(error) + 1e-5) ** self.alpha
-        if len(self.memory) >= self.capacity:
-            self.memory.pop(0)
-            self.priorities.pop(0)
-        self.memory.append(transition)
-        self.priorities.append(priority)
+        self.max_prio = max(self.max_prio, priority)
+        
+        if len(self.memory) < self.capacity:
+            self.memory.append(transition)
+            self.priorities.append(priority)
+        else:
+            self.memory[self.cursor] = transition
+            self.priorities[self.cursor] = priority
+            
+        self.cursor = (self.cursor + 1) % self.capacity
         
     def sample(self, batch_size, beta=0.4):
-        probs = np.array(self.priorities) / sum(self.priorities)
-        indices = np.random.choice(len(self.memory), batch_size, p=probs)
+        import random
+        # Sampling optimisé natif C (random.choices)
+        indices = random.choices(range(len(self.memory)), weights=self.priorities, k=batch_size)
         samples = [self.memory[i] for i in indices]
         
         # Calcul de l'Importance Sampling Weight (IS)
         total = len(self.memory)
-        weights = (total * probs[indices]) ** (-beta)
+        sum_prio = sum(self.priorities)
+        probs_sampled = [self.priorities[i] / sum_prio for i in indices]
+        weights = np.array([(total * p) ** (-beta) for p in probs_sampled])
         weights /= weights.max()
         
         return samples, indices, np.array(weights, dtype=np.float32)
 
     def update_priorities(self, indices, errors):
         for idx, error in zip(indices, errors):
-            self.priorities[idx] = (abs(error) + 1e-5) ** self.alpha
+            priority = (abs(error) + 1e-5) ** self.alpha
+            self.priorities[idx] = priority
+            self.max_prio = max(self.max_prio, priority)
 
 
 class DDQNWithPERAgent(DDQNWithReplayAgent):
@@ -156,14 +169,9 @@ class DDQNWithPERAgent(DDQNWithReplayAgent):
         self.beta_increment = 0.0001
         
     def remember(self, state, action, reward, next_state, done, next_legal):
-        # Pour une nouvelle expérience, on lui donne la priorité maximale pour s'assurer qu'elle soit rejouée
-        max_prio = max(self.memory.priorities) if self.memory.memory else 1.0
-        # Transition, erreur initiale factice
-        if len(self.memory.memory) >= self.memory.capacity:
-            self.memory.memory.pop(0)
-            self.memory.priorities.pop(0)
-        self.memory.memory.append((state, action, reward, next_state, done, next_legal))
-        self.memory.priorities.append(max_prio)
+        # Pour une nouvelle expérience, on lui donne la priorité maximale
+        # On utilise le `add` de notre buffer
+        self.memory.add((state, action, reward, next_state, done, next_legal), error=self.memory.max_prio)
 
     def train_step(self, *args, **kwargs):
         if len(self.memory.memory) < self.batch_size: return 0.0
