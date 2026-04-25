@@ -17,8 +17,9 @@ from core.algorithms.reinforce import ReinforceAgent, ReinforceBaselineAgent, Ac
 from core.algorithms.ppo import PPOAgent
 # Famille 3
 from core.algorithms.alpha_mu_zero import AlphaZeroAgent, ExpertApprenticeAgent, MuZeroAgent, MuZeroStochastiqueAgent
-# Famille 4
 from core.algorithms.mcts import MCTSAgent, RandomRolloutAgent
+from core.algorithms.q_learning import QLearningAgent
+from core.player import RandomPlayer
 
 from utils.benchmark import run_training_campaign, evaluate_agent
 
@@ -40,7 +41,8 @@ def evaluate_heuristic_agents(env_name, env_class, env_kwargs):
         
     agents_heuristic = [
         ("MCTS", MCTSAgent(num_simulations=num_sim)),
-        ("RandomRollout", RandomRolloutAgent(simulations_per_action=num_rollouts))
+        ("RandomRollout", RandomRolloutAgent(simulations_per_action=num_rollouts)),
+        ("Random", RandomPlayer())
     ]
     
     for name, agent in agents_heuristic:
@@ -70,8 +72,8 @@ def main():
     print("Ce script va automatiquement entraîner les 12 I.A Neurales sur les 4 Environnements.")
     print("Les heuristiques (MCTS/RandomRollout) seront évaluées avec de vraies parties.\n")
     
-    # MODE TEST RAPIDE : 1000 epochs pour valider que tout tourne
-    EPOCHS = 1000
+    # MODE NUIT INTENSIF : 100 000 epochs pour permettre aux agents complexes (MuZero) d'apprendre
+    EPOCHS = 100000
     
     environments = [
         ("LineWorld", LineWorldEnv, {'size': 5}, 5, 2),
@@ -87,6 +89,7 @@ def main():
         
         # --- FAMILLE 1 : Value-Based ---
         print(f"\n >>> Famille 1 : Value-Based ({env_name})")
+        run_training_campaign(f"{env_name}_TabularQLearning", QLearningAgent(action_size=action_size), env_class, env_kwargs, EPOCHS, env_name)
         run_training_campaign(f"{env_name}_DQN", DQNAgent(state_size, action_size), env_class, env_kwargs, EPOCHS, env_name)
         run_training_campaign(f"{env_name}_Double_DQN", DoubleDQNAgent(state_size, action_size), env_class, env_kwargs, EPOCHS, env_name)
         run_training_campaign(f"{env_name}_DDQN_Replay", DDQNWithReplayAgent(state_size, action_size), env_class, env_kwargs, EPOCHS, env_name)

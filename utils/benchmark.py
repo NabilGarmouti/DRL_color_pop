@@ -182,10 +182,22 @@ def run_training_campaign(agent_name, agent, env_class, env_kwargs, total_episod
         import torch
         if hasattr(agent, "q_network"):
             torch.save(agent.q_network.state_dict(), model_path)
+        elif hasattr(agent, "q_net"):
+            torch.save(agent.q_net.state_dict(), model_path)
         elif hasattr(agent, "network"):
             torch.save(agent.network.state_dict(), model_path)
+        elif hasattr(agent, "policy"):
+            torch.save(agent.policy.state_dict(), model_path)
         elif hasattr(agent, "actor"):
             torch.save(agent.actor.state_dict(), model_path)
+        elif hasattr(agent, "apprentice"):
+            torch.save(agent.apprentice.state_dict(), model_path)
+        elif hasattr(agent, "representation") and hasattr(agent, "dynamics") and hasattr(agent, "prediction"):
+            torch.save({
+                'representation': agent.representation.state_dict(),
+                'dynamics': agent.dynamics.state_dict(),
+                'prediction': agent.prediction.state_dict()
+            }, model_path)
     except Exception:
         pass
 

@@ -39,8 +39,15 @@ class QLearningAgent:
         best_actions = [a for a in legal_actions if q_values[a] == max_q]
         return np.random.choice(best_actions)
         
-    def train_step(self, state, action, reward, next_state, next_legal_actions, done):
-        """Met à jour la Q-Table via la formule de Bellman."""
+    def remember(self, state, action, reward, next_state, done, next_legal_actions):
+        """Mémorise la transition pour le prochain train_step() sans arguments."""
+        self.last_transition = (state, action, reward, next_state, next_legal_actions, done)
+        
+    def train_step(self):
+        """Met à jour la Q-Table via la formule de Bellman, en utilisant la dernière transition mémorisée."""
+        if not hasattr(self, 'last_transition'): return
+        
+        state, action, reward, next_state, next_legal_actions, done = self.last_transition
         q_values = self._get_q_values(state)
         
         if done or not next_legal_actions:
