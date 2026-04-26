@@ -1,49 +1,43 @@
-# Deep Reinforcement Learning (DRL) - ColorPop Multi-Agents
+# 🟦🟩 ColorPop DRL - Projet Machine Learning
 
-Ce projet est l'aboutissement du module DRL. Il est séparé des frameworks externes contraignants (Gymnasium, SB3) pour proposer une architecture saine, from-scratch, validant des concepts de Self-Play et de masquage légal.
+Ce projet universitaire implémente l'environnement formel complet du jeu de réflexion solo "ColorPop" (variante algorithmique de "SameGame").
+Il a été bâti "from scratch" pour répondre strictement aux normes **Gymnasium** et pouvoir être alimenté par les grands algorithmes de Deep Reinforcement Learning (PPO, DQN, REINFORCE).
 
-## Installation et Reproduction des Paramètres (Rendu Final) 
+## 📦 Les 4 Environnements
 
-Pour valider le code lors de la correction :
+L'architecture contient le package minimaliste exigé par les consignes (Phase Test & Production) :
+- `core/envs/line_world.py` (Test Base 1D)
+- `core/envs/grid_world.py` (Test Grid 2D)
+- `core/envs/tic_tac_toe.py` (Test Multi-Agents Actifs)
+- **`core/envs/colorpop.py` (Le Jeu Principal Solo Principal implémentant Gravité et Translations)**
 
-1. Installez les librairies du socle mathématique :
+## 🚀 Installation & Build
+
+Projet configuré intégralement en python natif (Numpy & Pygame).
+
 ```bash
+# Sous terminal Windows :
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
 pip install -r requirements.txt
 ```
-*(Contient NumPy, PyGame, PyTorch pour les agents neuronaux et Matplotlib pour les tracés d'évaluation)*.
 
-## Commandes Centrales
+## 🎮 Jalon Intermédiaire (Exécuter les Démonstrations)
 
-### 1. Entraîner les intelligences Artificielles (Construction du Réseau)
-Executez le moteur de calcul massif qui va faire s'affronter les I.A contre elle-même par millions de combinaisons sous vos yeux :
-```bash
-python train_agents.py
-```
-*Génère les poids neuronaux `.pt` dans `docs/models` et les scores logs dans `docs/metrics_data`*.
-
-## 📚 Arsenal Algorithmique Inclus (Conforme au Syllabus)
-La bibliothèque `core/algorithms/` contient les implémentations "From-Scratch" (Sans module pré-mâché bas-niveau) de l'intégralité des spectres de RL demandés :
-1. **Value-Based** : Tabular Q-Learning, DQN, Double DQN (avec et sans Replay buffer classique / Prioritized PER).
-2. **Policy-Based** : REINFORCE (Vanilla, Mean-Baseline, Actor-Critic) et State of The Art P.P.O (Proximal Policy Optimization).
-3. **Plannification (Arbres)** : Random Rollout et algorithme absolu MCTS (Monte Carlo Tree Search avec noeuds UCB1).
-4. **Architectures Hybrides GAFAM** : Mode Expert Apprentice, structuration d'hybridation "AlphaZero" et Espace Latent (Dynamique Cachée Stochastique) de type "MuZero".
-
-## 📊 Laboratoire de Benchmarking Empirique (Syllabus)
-Pour prouver au correcteur que les 16 algorithmes ne sont pas que du mythe mais s'exécutent réellement en mesurant (Temps d'exécution, Longueur de partie, Score sans exploration aux Jalons 1k, 10k, 100k), lancez la grande Usine à Benchmarks :
+Vous pouvez valider le respect formel des règles du moteur physique (gravité descendante parfaite, translation vers la gauche des zones vides, destructions des blobs $>2$) avec les 2 scripts fondateurs :
 
 ```bash
-python benchmark_runner.py
-```
-> Sélectionnez la famille désirée. Le script tournera (très) longuement et exportera un fichier `docs/metrics_data/[NOM_ALGO]_benchmark.csv` propre, contenant les données agrégées pour votre feuille Excel.
+# Jouer vous même avec la souris !
+# Cliquez sur un groupe de cubes et observez l'effondrement visuel.
+python play_human.py
 
-### 2. Générer les Graphiques de Performance (Training classique)
-Demandez à Matplotlib de lire les logs d'apprentissage générés précédemment, pour construire les belles courbes du "Learning Rate" :
-```bash
-python utils/metrics_generator.py
+# Benchmark Brute (CPU Bound)
+# Lance 1000 parties du jeu via un agent purement stochastique afin d'observer 
+# la vélocité matérielle (score "Parties / Seconde") et de vérifier que le reward fonctionne.
+python simulate_random.py
 ```
 
-### 3. Jouer contre la Bête (Démonstration Soutenance)
-La preuve Ultime ! Lancez l'interface utilisateur. Sélectionnez l'option '4' pour jouer au ColorPop face-à-face. Si un réseau de neurone entraîné PyTorch (`.pt`) a été repéré par le script, vous l'affronterez directement. S'il n'y en a pas, l'I.A Adverse sera stochastique (Random).
-```bash
-python launcher.py
-```
+## 🧠 Suite du Projet : L'Étape d'Apprentissage (DRL)
+
+Dans la phase finale à venir, cette base sera branchée sur `Stable-Baselines3`.
+Les graphes de performances devront balayer des échelles de `1K, 10K, 100K et 1M` de timesteps sur plusieurs architectures pour étudier les plafonds de Verre du modèle Tabulaire VS l'Acteur-Critique Convolutif.

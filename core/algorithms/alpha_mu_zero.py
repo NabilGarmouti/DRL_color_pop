@@ -3,6 +3,7 @@ import torch
 import torch.nn as nn
 import torch.optim as optim
 import random
+from collections import deque
 from core.algorithms.mcts import RandomRolloutAgent
 
 # ====================================================
@@ -17,7 +18,7 @@ class ExpertApprenticeAgent:
             nn.Linear(state_size, 128), nn.ReLU(), nn.Linear(128, action_size)
         ).to(self.device)
         self.optimizer = optim.Adam(self.apprentice.parameters(), lr=lr)
-        self.memory = []
+        self.memory = deque(maxlen=50000)  # Buffer circulaire anti-MemoryError
         
         # Le tuteur (Expert)
         self.expert = RandomRolloutAgent(simulations_per_action=50)
@@ -77,7 +78,7 @@ class AlphaZeroAgent:
         self.action_size = action_size
         self.network = AlphaZeroNetwork(state_size, action_size).to(self.device)
         self.optimizer = optim.Adam(self.network.parameters(), lr=lr)
-        self.memory = []
+        self.memory = deque(maxlen=50000)  # Buffer circulaire anti-MemoryError
         self.c_puct = 1.0 # Constante d'exploration PUCT
         
     def get_action(self, state, legal_actions, evaluate=False):
@@ -98,10 +99,10 @@ class AlphaZeroAgent:
         if evaluate:
             return max(legal_probs, key=legal_probs.get)
         else:
-            # PUCT logic simplifiée au 1er degré : Q(s,a) est estimé à 0, U(s,a) = c_puct * P(s,a)
-            # En VRAI AlphaZero, on devrait faire des dizaines de descentes dans l'arbre
-            puct_scores = {a: self.c_puct * p for a, p in legal_probs.items()}
-            return max(puct_scores, key=puct_scores.get)
+            # Sampling stochastique (exploration AlphaZero par température)
+            actions = list(legal_probs.keys())
+            probs = np.array(list(legal_probs.values()))
+            return np.random.choice(actions, p=probs)
 
     def remember(self, state, action, reward, next_state, done, next_legal):
         self.memory.append((state, action, reward)) # Mémorise z (récompense finale)
@@ -149,7 +150,7 @@ class MuZeroAgent:
                       list(self.dyn_reward.parameters()) + list(self.pred_policy.parameters()) + list(self.pred_value.parameters())
                       
         self.optimizer = optim.Adam(self.params, lr=lr)
-        self.memory = []
+        self.memory = deque(maxlen=50000)  # Buffer circulaire anti-MemoryError
         
     def get_action(self, state, legal_actions, evaluate=False):
         if not legal_actions: return None
@@ -160,9 +161,11 @@ class MuZeroAgent:
             
         legal_logits = {a: policy_logits[a] for a in legal_actions}
         if evaluate: return max(legal_logits, key=legal_logits.get)
-        
-        # Softmax sampling
-        probs = np.exp(list(legal_logits.values())) / np.sum(np.exp(list(legal_logits.values())))
+
+        # Softmax sampling avec stabilité numérique
+        vals = np.array(list(legal_logits.values()))
+        vals = vals - vals.max()
+        probs = np.exp(vals) / np.sum(np.exp(vals))
         return np.random.choice(list(legal_logits.keys()), p=probs)
 
     def remember(self, state, action, reward, next_state, done, next_legal):

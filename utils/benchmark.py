@@ -78,7 +78,7 @@ def evaluate_agent(agent, env_class, env_kwargs, eval_episodes=50, is_heuristic=
         "avg_length": round(float(np.mean(game_lengths)), 2)
     }
 
-def run_training_campaign(agent_name, agent, env_class, env_kwargs, total_episodes=10000, env_name=""):
+def run_training_campaign(agent_name, agent, env_class, env_kwargs, total_episodes=10000, env_name="", eval_episodes=50):
     """
     Le Laboratoire. Entraîne l'I.A et la met en pause aux Checkpoints pour extraire 
     les vraies performances pures (sans le bruit aléatoire de l'exploration apprentissage).
@@ -108,8 +108,17 @@ def run_training_campaign(agent_name, agent, env_class, env_kwargs, total_episod
     
     print(f"\n🚀 Lancement Campagne : {agent_name} sur {total_episodes} parties.")
     
+    # [FIX] Ajustement dynamique de l'epsilon_decay pour éviter une convergence prématurée
+    # On veut que epsilon atteigne epsilon_min à environ 80% de l'entraînement
+    if hasattr(agent, 'epsilon_decay') and hasattr(agent, 'epsilon_min'):
+        import math
+        target_epoch = int(total_episodes * 0.8)  # Epsilon atteint le minimum à 80%
+        if target_epoch > 0:
+            agent.epsilon_decay = math.exp(math.log(agent.epsilon_min / agent.epsilon) / target_epoch)
+            print(f" ⚙️ Epsilon Decay auto-ajusté : {agent.epsilon_decay:.6f} (ε_min à ~{target_epoch} epochs)")
+    
     # Évaluation Initiale (Random - Avant apprentissage)
-    init_metrics = evaluate_agent(agent, env_class, env_kwargs)
+    init_metrics = evaluate_agent(agent, env_class, env_kwargs, eval_episodes=eval_episodes)
     current_epsilon = getattr(agent, 'epsilon', 'N/A')
     results.append({"Jalon": 0, **init_metrics, "epsilon": current_epsilon})
     print(f" > Jalon 0 (Hasard) | Score: {init_metrics['avg_score']:.2f} | Tps/Coup: {init_metrics['avg_time_ms']:.2f}ms | Long: {init_metrics['avg_length']:.1f} | ε: {current_epsilon}")
@@ -159,12 +168,18 @@ def run_training_campaign(agent_name, agent, env_class, env_kwargs, total_episod
             agent.train_step()
             state = next_state
             
+        if hasattr(agent, "on_episode_end"):
+            agent.on_episode_end()
+
         if hasattr(agent, "decay_epsilon"):
             agent.decay_epsilon()
+
+        if ep % 500 == 0 and hasattr(agent, "update_target_network"):
+            agent.update_target_network()
             
         # Checkpoint : évaluation et sauvegarde tous les 100 epochs
         if ep in checkpoints:
-            metrics = evaluate_agent(agent, env_class, env_kwargs)
+            metrics = evaluate_agent(agent, env_class, env_kwargs, eval_episodes=eval_episodes)
             current_epsilon = round(getattr(agent, 'epsilon', 0), 4) if isinstance(getattr(agent, 'epsilon', 'N/A'), float) else 'N/A'
             results.append({"Jalon": ep, **metrics, "epsilon": current_epsilon})
             print(f" > Époque {ep:>6}/{total_episodes} | Score: {metrics['avg_score']:.2f} | Tps: {metrics['avg_time_ms']:.2f}ms | Long: {metrics['avg_length']:.1f} | ε: {current_epsilon}")
@@ -192,11 +207,13 @@ def run_training_campaign(agent_name, agent, env_class, env_kwargs, total_episod
             torch.save(agent.actor.state_dict(), model_path)
         elif hasattr(agent, "apprentice"):
             torch.save(agent.apprentice.state_dict(), model_path)
-        elif hasattr(agent, "representation") and hasattr(agent, "dynamics") and hasattr(agent, "prediction"):
+        elif hasattr(agent, "repr_net"):
             torch.save({
-                'representation': agent.representation.state_dict(),
-                'dynamics': agent.dynamics.state_dict(),
-                'prediction': agent.prediction.state_dict()
+                'repr_net': agent.repr_net.state_dict(),
+                'dyn_hidden': agent.dyn_hidden.state_dict(),
+                'dyn_reward': agent.dyn_reward.state_dict(),
+                'pred_policy': agent.pred_policy.state_dict(),
+                'pred_value': agent.pred_value.state_dict()
             }, model_path)
     except Exception:
         pass

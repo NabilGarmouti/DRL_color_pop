@@ -14,6 +14,19 @@ __pycache__/
 # Dossiers d'expérimentation (Pèse très lourd au fil des tests)
 tensorboard_logs/
 
+# Résultats d'entraînement CSV (générés, changent à chaque run)
+docs/results/**/*.csv
+
+# Dossiers de métriques intermédiaires (tests, backups)
+docs/metrics_v2/
+docs/metrics_v3/
+
+# Rapports Word générés
+docs/*.docx
+
+# Fichiers Windows
+desktop.ini
+
 # IDE et OS
 .vscode/
 .idea/

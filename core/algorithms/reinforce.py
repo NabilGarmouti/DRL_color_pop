@@ -170,8 +170,8 @@ class ActorCriticAgent:
             returns.insert(0, R)
             
         returns = torch.tensor(returns).to(self.device)
-        values = torch.stack(self.values)
-        
+        values = torch.stack(self.values).squeeze(-1)
+
         # Calcul de l'avantage (Actor) et de l'erreur du Critic
         advantages = returns - values.detach()
         

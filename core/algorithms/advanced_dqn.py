@@ -11,13 +11,13 @@ class DoubleDQNAgent:
     """Double Deep Q-Learning (Sans Replay). 
     Sépare le réseau d'Action (Q) du réseau d'Évaluation (Target) pour éviter la surestimation.
     """
-    def __init__(self, state_size, action_size, lr=0.001, gamma=0.99, epsilon=1.0, epsilon_decay=0.9995, min_epsilon=0.01):
+    def __init__(self, state_size, action_size, lr=0.001, gamma=0.99, epsilon=1.0, epsilon_decay=0.9995, epsilon_min=0.01):
         self.device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
         self.action_size = action_size
         self.gamma = gamma
         self.epsilon = epsilon
         self.epsilon_decay = epsilon_decay
-        self.min_epsilon = min_epsilon
+        self.epsilon_min = epsilon_min
         
         self.q_net = DQNNetwork(state_size, action_size).to(self.device)
         self.target_net = DQNNetwork(state_size, action_size).to(self.device)
@@ -39,10 +39,15 @@ class DoubleDQNAgent:
         return max(legal_q_values, key=legal_q_values.get)
 
     def remember(self, state, action, reward, next_state, done, next_legal):
-        pass # Pas de mémoire pour cet agent de base
+        self._last_transition = (state, action, reward, next_state, done, next_legal)
 
     def train_step(self, state=None, action=None, reward=None, next_state=None, done=None, next_legal=None):
-        if state is None: return 0.0 # Appel générique vide ignoré
+        if state is None:
+            if not hasattr(self, '_last_transition') or self._last_transition is None:
+                return 0.0
+            state, action, reward, next_state, done, next_legal = self._last_transition
+            self._last_transition = None
+            
         state_ten = torch.FloatTensor(state).unsqueeze(0).to(self.device)
         next_ten = torch.FloatTensor(next_state).unsqueeze(0).to(self.device)
         
@@ -65,13 +70,13 @@ class DoubleDQNAgent:
         return loss.item()
 
     def decay_epsilon(self):
-        self.epsilon = max(self.min_epsilon, self.epsilon * self.epsilon_decay)
+        self.epsilon = max(self.epsilon_min, self.epsilon * self.epsilon_decay)
 
 
 class DDQNWithReplayAgent(DoubleDQNAgent):
     """Double DQN intégrant le fameux Experience Replay Buffer de DeepMind."""
-    def __init__(self, state_size, action_size, lr=0.001, gamma=0.99, epsilon=1.0, epsilon_decay=0.9995, min_epsilon=0.01, batch_size=64):
-        super().__init__(state_size, action_size, lr, gamma, epsilon, epsilon_decay, min_epsilon)
+    def __init__(self, state_size, action_size, lr=0.001, gamma=0.99, epsilon=1.0, epsilon_decay=0.9995, epsilon_min=0.01, batch_size=64):
+        super().__init__(state_size, action_size, lr, gamma, epsilon, epsilon_decay, epsilon_min)
         self.memory = deque(maxlen=100000)
         self.batch_size = batch_size
         
@@ -162,8 +167,8 @@ class PrioritizedReplayBuffer:
 
 class DDQNWithPERAgent(DDQNWithReplayAgent):
     """L'aboutissement Value-Based : Un DDQN utilisant un PER (Prioritized Experience Replay)."""
-    def __init__(self, state_size, action_size, lr=0.001, gamma=0.99, epsilon=1.0, epsilon_decay=0.9995, min_epsilon=0.01, batch_size=64):
-        super().__init__(state_size, action_size, lr, gamma, epsilon, epsilon_decay, min_epsilon, batch_size)
+    def __init__(self, state_size, action_size, lr=0.001, gamma=0.99, epsilon=1.0, epsilon_decay=0.9995, epsilon_min=0.01, batch_size=64):
+        super().__init__(state_size, action_size, lr, gamma, epsilon, epsilon_decay, epsilon_min, batch_size)
         self.memory = PrioritizedReplayBuffer(capacity=100000, alpha=0.6)
         self.beta = 0.4
         self.beta_increment = 0.0001
